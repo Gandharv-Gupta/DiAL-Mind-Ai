@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DialMind AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ── Header ── */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #0f0f1a, #1a1a2e);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .header .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header .logo span {
+            font-size: 22px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #818cf8, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .logo .dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* ── Main Layout ── */
+        .main {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        /* ── Left: Chat Panel ── */
+        .chat-panel {
+            width: 42%;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255,255,255,0.06);
+            background: #0d0d14;
+        }
+        .chat-header {
+            padding: 18px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #a0a0b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+        .msg {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: fadeSlide 0.3s ease;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg.agent {
+            align-self: flex-start;
+            background: linear-gradient(135deg, #1e1e3a, #252547);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-bottom-left-radius: 4px;
+        }
+        .msg.agent::before {
+            content: '🤖 DialMind AI';
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #818cf8;
+            margin-bottom: 4px;
+        }
+        .msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1a2e1a, #1e3a1e);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-bottom-right-radius: 4px;
+        }
+        .msg.user::before {
+            content: '👤 You';
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #22c55e;
+            margin-bottom: 4px;
+        }
+        .msg.system {
+            align-self: center;
+            background: rgba(255, 255, 255, 0.04);
+            color: #888;
+            font-size: 12px;
+            border-radius: 8px;
+            padding: 6px 14px;
+        }
+
+        /* ── Right: Audio Panel ── */
+        .audio-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            background: radial-gradient(ellipse at center, #111128 0%, #0a0a0f 70%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Ambient glow */
+        .audio-panel::before {
+            content: '';
+            position: absolute;
+            width: 400px; height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99,102,241,0.08), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Lead info */
+        .lead-card {
+            text-align: center;
+            z-index: 1;
+        }
+        .lead-card .avatar {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+            margin: 0 auto 12px;
+            box-shadow: 0 0 30px rgba(99,102,241,0.3);
+        }
+        .lead-card h2 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .lead-card p {
+            font-size: 13px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        /* Waveform */
+        .waveform-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 120px;
+            z-index: 1;
+        }
+        .wave-bar {
+            width: 5px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #6366f1, #818cf8);
+            transition: height 0.1s ease;
+            height: 8px;
+        }
+        .waveform-container.active .wave-bar {
+            animation: waveAnim 0.6s ease-in-out infinite alternate;
+        }
+        .waveform-container.listening .wave-bar {
+            background: linear-gradient(180deg, #22c55e, #4ade80);
+            animation: waveAnim 0.4s ease-in-out infinite alternate;
+        }
+        @keyframes waveAnim {
+            0% { height: 8px; }
+            100% { height: var(--max-h, 60px); }
+        }
+
+        .call-status {
+            font-size: 14px;
+            font-weight: 500;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            z-index: 1;
+        }
+        .call-status.speaking { color: #818cf8; }
+        .call-status.listening { color: #22c55e; }
+
+        /* Start button */
+        .start-btn {
+            z-index: 1;
+            padding: 16px 48px;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            box-shadow: 0 4px 24px rgba(99,102,241,0.4);
+            transition: all 0.2s;
+        }
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 32px rgba(99,102,241,0.5);
+        }
+        .start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .end-btn {
+            z-index: 1;
+            padding: 12px 36px;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 50px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            transition: all 0.2s;
+        }
+        .end-btn:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* Intent bar */
+        .intent-bar {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 16px;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            font-size: 12px;
+            color: #888;
+        }
+        .intent-bar .tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .tag.interested { background: rgba(34,197,94,0.15); color: #22c55e; }
+        .tag.undecided { background: rgba(234,179,8,0.15); color: #eab308; }
+        .tag.not_interested { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .tag.busy { background: rgba(99,102,241,0.15); color: #818cf8; }
+
+        /* Lead form overlay */
+        .form-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .form-overlay.show { display: flex; }
+        .form-card {
+            background: #1a1a2e;
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 16px;
+            padding: 32px;
+            width: 400px;
+        }
+        .form-card h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        .form-card label {
+            display: block;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 4px;
+            margin-top: 12px;
+        }
+        .form-card input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: #0d0d14;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+        .form-card input:focus { outline: none; border-color: #6366f1; }
+        .form-card .form-btn {
+            margin-top: 24px;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Follow-up panel */
+        .followup-panel {
+            display: none;
+            width: 42%;
+            flex-direction: column;
+            border-right: 1px solid rgba(255,255,255,0.06);
+            background: #0d0d14;
+            overflow-y: auto;
+        }
+        .followup-panel.show { display: flex; }
+        .followup-header {
+            padding: 18px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #22c55e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(34,197,94,0.15);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .followup-body {
+            padding: 28px 28px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .followup-body .fu-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+        .followup-body .fu-message {
+            background: linear-gradient(135deg, #111128, #161632);
+            border: 1px solid rgba(99,102,241,0.15);
+            border-radius: 14px;
+            padding: 24px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #d0d0e0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .followup-body .fu-message a {
+            color: #818cf8;
+            text-decoration: underline;
+        }
+        .followup-body .fu-message h2, .followup-body .fu-message h3, .followup-body .fu-message h4 {
+            color: #e0e0f0;
+            margin: 16px 0 8px;
+        }
+        .followup-body .fu-message ul {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+        .followup-body .fu-message li {
+            margin: 4px 0;
+            line-height: 1.7;
+        }
+        .followup-body .fu-message strong {
+            color: #c0c0f0;
+        }
+        .followup-body .fu-message p {
+            margin: 8px 0;
+        }
+        .followup-actions {
+            padding: 16px 28px 24px;
+            display: flex;
+            gap: 12px;
+        }
+        .followup-actions button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+        .fu-copy {
+            background: rgba(99,102,241,0.15);
+            color: #818cf8;
+            border: 1px solid rgba(99,102,241,0.3) !important;
+        }
+        .fu-copy:hover { background: rgba(99,102,241,0.25); }
+        .fu-new {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <div class="logo">
+        <div class="dot" id="liveDot"></div>
+        <span>DialMind AI</span>
+    </div>
+    <div class="status-badge" id="statusBadge">Ready</div>
+</div>
+
+<!-- Main -->
+<div class="main">
+    <!-- Chat Panel -->
+    <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">💬 Conversation</div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg system">Start a call to begin the conversation...</div>
+        </div>
+    </div>
+
+    <!-- Follow-up Panel (replaces chat after call) -->
+    <div class="followup-panel" id="followupPanel">
+        <div class="followup-header">📩 Personalized Follow-Up</div>
+        <div class="followup-body">
+            <div class="fu-label">Message for the lead</div>
+            <div class="fu-message" id="followupText"></div>
+        </div>
+        <div class="followup-actions">
+            <button class="fu-copy" onclick="copyFollowup()">📋 Copy Message</button>
+            <button class="fu-new" onclick="backToChat()">💬 View Chat</button>
+        </div>
+    </div>
+
+    <!-- Audio Panel -->
+    <div class="audio-panel">
+        <div class="lead-card" id="leadCard" style="display:none;">
+            <div class="avatar" id="leadAvatar">G</div>
+            <h2 id="leadName">Gandharv</h2>
+            <p id="leadInfo">Junior Developer at TCS</p>
+        </div>
+
+        <div class="waveform-container" id="waveform">
+            <!-- bars injected by JS -->
+        </div>
+
+        <div class="call-status" id="callStatus">&nbsp;</div>
+
+        <button class="start-btn" id="startBtn" onclick="showForm()">Start Call</button>
+        <button class="end-btn" id="endBtn" style="display:none;" onclick="endCall()">End Call</button>
+
+        <div class="intent-bar" id="intentBar" style="display:none;">
+            <span>Intent: <span class="tag undecided" id="intentTag">—</span></span>
+            <span>Score: <strong id="scoreVal">0</strong></span>
+            <span>Turn: <strong id="turnVal">0</strong></span>
+        </div>
+    </div>
+</div>
+
+<!-- Lead Form Overlay -->
+<div class="form-overlay" id="formOverlay">
+    <div class="form-card">
+        <h3>📞 New Outbound Call</h3>
+        <label>Name</label>
+        <input id="fName" value="Gandharv" />
+        <label>Phone</label>
+        <input id="fPhone" value="+91-0000000000" />
+        <label>Designation</label>
+        <input id="fDesignation" value="Junior Developer" />
+        <label>Company</label>
+        <input id="fCompany" value="TCS" />
+        <label>Degree</label>
+        <input id="fDegree" value="B.Tech in Computer Science" />
+        <label>Occupation</label>
+        <input id="fOccupation" value="Software Developer" />
+        <button class="form-btn" onclick="startCall()">🚀 Begin Call</button>
+    </div>
+</div>
+
+<script>
+    const NUM_BARS = 40;
+    const waveform = document.getElementById('waveform');
+    const chatMessages = document.getElementById('chatMessages');
+    let abortController = null;
+
+    // Init waveform bars
+    for (let i = 0; i < NUM_BARS; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'wave-bar';
+        bar.style.setProperty('--max-h', `${20 + Math.random() * 60}px`);
+        bar.style.animationDelay = `${Math.random() * 0.5}s`;
+        waveform.appendChild(bar);
+    }
+
+    function showForm() {
+        document.getElementById('formOverlay').classList.add('show');
+    }
+
+    let shownTexts = new Set();
+
+    function addMessage(role, text) {
+        if (!text || !text.trim()) return;
+        // Deduplicate
+        const key = role + ':' + text;
+        if (shownTexts.has(key)) return;
+        shownTexts.add(key);
+
+        const sys = chatMessages.querySelector('.msg.system');
+        if (sys && sys.textContent.includes('Start a call')) sys.remove();
+
+        const div = document.createElement('div');
+        div.className = `msg ${role}`;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Typewriter effect
+        let i = 0;
+        const speed = role === 'agent' ? 18 : 12;
+        function type() {
+            if (i < text.length) {
+                div.textContent += text.charAt(i);
+                i++;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                setTimeout(type, speed);
+            }
+        }
+        type();
+    }
+
+    function setStatus(text, cls) {
+        const el = document.getElementById('callStatus');
+        el.textContent = text;
+        el.className = 'call-status ' + (cls || '');
+    }
+
+    function updateIntent(data) {
+        if (data.intent) {
+            const tag = document.getElementById('intentTag');
+            tag.textContent = data.intent;
+            tag.className = 'tag ' + data.intent;
+        }
+        if (data.interest_score != null) {
+            document.getElementById('scoreVal').textContent = data.interest_score.toFixed(1);
+        }
+        if (data.turn_count != null) {
+            document.getElementById('turnVal').textContent = data.turn_count;
+        }
+    }
+
+    async function startCall() {
+        document.getElementById('formOverlay').classList.remove('show');
+
+        const name = document.getElementById('fName').value;
+        const payload = {
+            name,
+            phone: document.getElementById('fPhone').value,
+            designation: document.getElementById('fDesignation').value,
+            company: document.getElementById('fCompany').value,
+            degree: document.getElementById('fDegree').value,
+            occupation: document.getElementById('fOccupation').value,
+        };
+
+        // Update lead card
+        document.getElementById('leadCard').style.display = '';
+        document.getElementById('leadAvatar').textContent = name.charAt(0).toUpperCase();
+        document.getElementById('leadName').textContent = name;
+        document.getElementById('leadInfo').textContent = `${payload.designation} at ${payload.company}`;
+        document.getElementById('intentBar').style.display = '';
+
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('endBtn').style.display = '';
+        document.getElementById('statusBadge').textContent = 'In Call';
+        document.getElementById('liveDot').style.background = '#ef4444';
+        document.getElementById('liveDot').style.boxShadow = '0 0 8px #ef4444';
+
+        // Clear previous messages
+        chatMessages.innerHTML = '';
+        shownTexts.clear();
+
+        waveform.classList.add('active');
+        setStatus('Connecting...', 'speaking');
+
+        abortController = new AbortController();
+
+        try {
+            const res = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: abortController.signal,
+            });
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    if (!line.startsWith('data: ')) continue;
+                    const raw = line.slice(6).trim();
+                    if (raw === '[DONE]') {
+                        callEnded();
+                        return;
+                    }
+
+                    try {
+                        const data = JSON.parse(raw);
+
+                        // ── Tool-level events ──
+                        if (data.event === 'speaking') {
+                            setStatus('🔊 Agent Speaking...', 'speaking');
+                            waveform.classList.remove('listening');
+                            waveform.classList.add('active');
+                            addMessage('agent', data.text);
+                        }
+
+                        if (data.event === 'listening') {
+                            setStatus(`🎙️ Speak now... (${data.seconds}s)`, 'listening');
+                            waveform.classList.remove('active');
+                            waveform.classList.add('listening');
+                        }
+
+                        if (data.event === 'recording_done') {
+                            setStatus('⏳ Processing...', '');
+                            waveform.classList.remove('listening');
+                        }
+
+                        if (data.event === 'follow_up_message') {
+                            showFollowup(data.text);
+                            setStatus('Follow-up Ready', '');
+                        }
+
+                        // ── Node-level events ──
+                        if (data.event === 'node') {
+                            if (data.node === 'dial_agent') {
+                                if (data.messages) {
+                                    for (const m of data.messages) {
+                                        addMessage(m.role, m.content);
+                                    }
+                                }
+                                updateIntent(data);
+                                setStatus('🧠 Analyzing...', '');
+                            }
+
+                            if (data.node === 'intent') {
+                                updateIntent(data);
+                                setStatus('Continuing...', '');
+                            }
+
+                            if (data.node === 'interested' || data.node === 'wrap_up') {
+                                if (data.messages) {
+                                    for (const m of data.messages) {
+                                        addMessage(m.role, m.content);
+                                    }
+                                }
+                                setStatus('Call Ended', '');
+                            }
+                        }
+                    } catch (e) { /* ignore parse errors */ }
+                }
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                addMessage('system', 'Connection error: ' + err.message);
+            }
+        }
+
+        callEnded();
+    }
+
+    function callEnded() {
+        waveform.classList.remove('active', 'listening');
+        setStatus('Call Ended', '');
+        document.getElementById('statusBadge').textContent = 'Idle';
+        document.getElementById('liveDot').style.background = '#22c55e';
+        document.getElementById('liveDot').style.boxShadow = '0 0 8px #22c55e';
+        document.getElementById('endBtn').style.display = 'none';
+        document.getElementById('startBtn').style.display = '';
+    }
+
+    let followupRaw = '';
+
+    function renderMarkdown(text) {
+        let html = text
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            // Bold
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            // Italic
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')
+            // Links [text](url)
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank">$1</a>')
+            // Bare URLs
+            .replace(/(?<!href=")(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank">$1</a>')
+            // Headings
+            .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+            .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+            .replace(/^# (.+)$/gm, '<h2>$1</h2>');
+
+        // Bullet lists: group consecutive lines starting with -
+        html = html.replace(/((?:^- .+$\n?)+)/gm, (match) => {
+            const items = match.trim().split('\n').map(l => '<li>' + l.replace(/^- /, '') + '</li>').join('');
+            return '<ul>' + items + '</ul>';
+        });
+
+        // Paragraphs: double newlines
+        html = html.replace(/\n{2,}/g, '</p><p>');
+        html = '<p>' + html + '</p>';
+        html = html.replace(/<p><\/p>/g, '').replace(/<p>\s*(<[hul])/g, '$1').replace(/(<\/[hul]\w*>)\s*<\/p>/g, '$1');
+
+        return html;
+    }
+
+    function showFollowup(text) {
+        followupRaw = text;
+        document.getElementById('followupText').innerHTML = renderMarkdown(text);
+        document.getElementById('chatPanel').style.display = 'none';
+        document.getElementById('followupPanel').classList.add('show');
+    }
+
+    function copyFollowup() {
+        navigator.clipboard.writeText(followupRaw);
+        const btn = document.querySelector('.fu-copy');
+        btn.textContent = '✅ Copied!';
+        setTimeout(() => btn.textContent = '📋 Copy Message', 2000);
+    }
+
+    function backToChat() {
+        document.getElementById('followupPanel').classList.remove('show');
+        document.getElementById('chatPanel').style.display = '';
+    }
+
+    async function endCall() {
+        // Tell backend to stop
+        try { await fetch('/stop', { method: 'POST' }); } catch(e) {}
+        if (abortController) abortController.abort();
+        callEnded();
+    }
+</script>
+</body>
+</html>
